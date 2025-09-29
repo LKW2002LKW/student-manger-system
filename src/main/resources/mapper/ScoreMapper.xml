@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.student.mapper.ScoreMapper">
+
+    <!-- 分页查询成绩列表（带学生和课程信息） -->
+    <select id="pageScoreList" resultType="com.example.student.entity.Score">
+        SELECT 
+            s.id, s.student_id, s.course_id, s.score, s.year, s.semester, s.create_time, s.update_time,
+            st.name AS 'student.name', st.gender AS 'student.gender', st.age AS 'student.age', st.major AS 'student.major',
+            c.name AS 'course.name', c.credit AS 'course.credit', c.description AS 'course.description'
+        FROM 
+            score s
+        LEFT JOIN 
+            student st ON s.student_id = st.id
+        LEFT JOIN 
+            course c ON s.course_id = c.id
+        <where>
+            <if test="studentName != null and studentName != ''">
+                AND st.name LIKE CONCAT('%', #{studentName}, '%')
+            </if>
+            <if test="courseName != null and courseName != ''">
+                AND c.name LIKE CONCAT('%', #{courseName}, '%')
+            </if>
+        </where>
+        ORDER BY s.id ASC
+    </select>
+    
+    <!-- 根据学生ID查询该学生所有成绩（带课程信息） -->
+    <select id="selectByStudentId" resultType="com.example.student.entity.Score">
+        SELECT 
+            s.id, s.student_id, s.course_id, s.score, s.year, s.semester, s.create_time, s.update_time,
+            c.name AS 'course.name', c.credit AS 'course.credit', c.description AS 'course.description'
+        FROM 
+            score s
+        LEFT JOIN 
+            course c ON s.course_id = c.id
+        WHERE 
+            s.student_id = #{studentId}
+        ORDER BY 
+            s.year DESC, s.semester DESC, s.id DESC
+    </select>
+    
+    <!-- 根据课程ID查询该课程所有成绩（带学生信息） -->
+    <select id="selectByCourseId" resultType="com.example.student.entity.Score">
+        SELECT 
+            s.id, s.student_id, s.course_id, s.score, s.year, s.semester, s.create_time, s.update_time,
+            st.name AS 'student.name', st.gender AS 'student.gender', st.age AS 'student.age', st.major AS 'student.major'
+        FROM 
+            score s
+        LEFT JOIN 
+            student st ON s.student_id = st.id
+        WHERE 
+            s.course_id = #{courseId}
+        ORDER BY 
+            s.score DESC, s.id DESC
+    </select>
+</mapper> 

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成绩管理 - 学生管理系统</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 自定义样式 -->
+    <style>
+        .container { padding-top: 20px; }
+        .navbar { margin-bottom: 20px; }
+        .alert { margin-top: 15px; }
+        .btn-action { margin-right: 5px; }
+        .search-section { margin-bottom: 20px; }
+        .badge-score {
+            font-size: 14px;
+            padding: 5px 10px;
+        }
+        .badge-excellent { background-color: #198754; }
+        .badge-good { background-color: #0d6efd; }
+        .badge-pass { background-color: #6c757d; }
+        .badge-fail { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav th:replace="~{layout :: navbar}"></nav>
+    
+    <div class="container">
+        <!-- 消息提示 -->
+        <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${message}">操作成功</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}">操作失败</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <!-- 页面内容 -->
+        <div class="row">
+            <div class="col">
+                <h2>成绩管理</h2>
+                <p class="text-muted">管理所有学生的课程成绩</p>
+            </div>
+            <div class="col-auto">
+                <a th:href="@{/scores/form}" class="btn btn-primary">
+                    <i class="bi bi-plus"></i> 添加成绩
+                </a>
+            </div>
+        </div>
+        
+        <!-- 搜索区域 -->
+        <div class="card search-section">
+            <div class="card-body">
+                <form th:action="@{/scores}" method="get" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="studentName" class="form-label">学生姓名</label>
+                        <input type="text" class="form-control" id="studentName" name="studentName" th:value="${studentName}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="courseName" class="form-label">课程名称</label>
+                        <input type="text" class="form-control" id="courseName" name="courseName" th:value="${courseName}">
+                    </div>
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary">搜索</button>
+                        <a th:href="@{/scores}" class="btn btn-outline-secondary">重置</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 表格区域 -->
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>学生</th>
+                        <th>课程</th>
+                        <th>学分</th>
+                        <th>学年</th>
+                        <th>学期</th>
+                        <th>成绩</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${page.records.empty}">
+                        <td colspan="9" class="text-center">暂无数据</td>
+                    </tr>
+                    <tr th:each="score : ${page.records}">
+                        <td th:text="${score.id}">1</td>
+                        <td th:text="${score.student?.name}">学生姓名</td>
+                        <td th:text="${score.course?.name}">课程名称</td>
+                        <td th:text="${score.course?.credit}">3.0</td>
+                        <td th:text="${score.year}">2023</td>
+                        <td th:text="${score.semester}">1</td>
+                        <td>
+                            <span th:if="${score.score >= 90}" class="badge bg-success badge-score badge-excellent" th:text="${score.score}">95</span>
+                            <span th:if="${score.score >= 80 && score.score < 90}" class="badge bg-primary badge-score badge-good" th:text="${score.score}">85</span>
+                            <span th:if="${score.score >= 60 && score.score < 80}" class="badge bg-secondary badge-score badge-pass" th:text="${score.score}">75</span>
+                            <span th:if="${score.score < 60}" class="badge bg-danger badge-score badge-fail" th:text="${score.score}">45</span>
+                        </td>
+                        <td th:text="${#temporals.format(score.createTime, 'yyyy-MM-dd HH:mm')}">2023-01-01</td>
+                        <td>
+                            <a th:href="@{/scores/form(id=${score.id})}" class="btn btn-sm btn-warning btn-action">
+                                编辑
+                            </a>
+                            <a th:href="@{/scores/delete/{id}(id=${score.id})}" class="btn btn-sm btn-danger btn-action" 
+                               onclick="return confirm('确认删除此成绩记录吗？')">
+                                删除
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页区域 -->
+        <nav th:if="${page.total > 0}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${page.current == 1 ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/scores(page=1, size=${page.size}, studentName=${studentName}, courseName=${courseName})}">&laquo;</a>
+                </li>
+                <li class="page-item" th:classappend="${page.current == 1 ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/scores(page=${page.current - 1}, size=${page.size}, studentName=${studentName}, courseName=${courseName})}">上一页</a>
+                </li>
+                
+                <li class="page-item" th:each="i : ${#numbers.sequence(1, page.pages)}" th:classappend="${i == page.current ? 'active' : ''}">
+                    <a class="page-link" th:href="@{/scores(page=${i}, size=${page.size}, studentName=${studentName}, courseName=${courseName})}" th:text="${i}">1</a>
+                </li>
+                
+                <li class="page-item" th:classappend="${page.current == page.pages ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/scores(page=${page.current + 1}, size=${page.size}, studentName=${studentName}, courseName=${courseName})}">下一页</a>
+                </li>
+                <li class="page-item" th:classappend="${page.current == page.pages ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/scores(page=${page.pages}, size=${page.size}, studentName=${studentName}, courseName=${courseName})}">&raquo;</a>
+                </li>
+            </ul>
+            <div class="text-center text-muted">
+                <small>共 <span th:text="${page.total}">100</span> 条记录，当前第 <span th:text="${page.current}">1</span>/<span th:text="${page.pages}">10</span> 页</small>
+            </div>
+        </nav>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 
